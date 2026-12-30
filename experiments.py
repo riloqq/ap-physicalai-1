@@ -1,4 +1,4 @@
-"""Пять запусков PPO с фиксированными условиями и оценкой на общих сценах."""
+"""Пять запусков PPO и дополнительная проверка чувствительности к seed."""
 
 import argparse
 import csv
@@ -81,7 +81,10 @@ def main():
     parser.add_argument("--envs", type=int, default=4096)
     parser.add_argument("--iterations", type=int, default=1001)
     parser.add_argument("--seed", type=int, default=17)
+    parser.add_argument("--comparison-seed", type=int, help="Дополнительный baseline с другим seed обучения")
     args = parser.parse_args()
+    if args.comparison_seed == args.seed:
+        parser.error("Для сравнения выберите другой seed обучения")
     OUT.mkdir(exist_ok=True)
     variants = {
         "baseline": [],
@@ -90,6 +93,8 @@ def main():
         "qpos_strong": ["--reward-scale", "robot_target_qpos", "30"],
         "gripper_box_strong": ["--reward-scale", "gripper_box", "16"],
     }
+    if args.comparison_seed is not None:
+        variants[f"baseline_seed_{args.comparison_seed}"] = []
     records = []
     fig, axes = plt.subplots(3, 2, layout="constrained", figsize=(10, 8))
     for axis, (name, flags) in zip(axes.flat, variants.items()):
@@ -97,15 +102,26 @@ def main():
         options = ["--max_iters", str(args.iterations)]
         if name != "scale_half":
             options.extend(["--num_envs", str(args.envs)])
-        record, curve = experiment(name, options + flags, args.iterations, args.seed)
+        comparison = name.startswith("baseline_seed_")
+        seed = args.comparison_seed if comparison else args.seed
+        record, curve = experiment(name, options + flags, args.iterations, seed)
+        if name == "baseline":
+            baseline_curve = curve
         records.append(record)
         record["delta_reward"] = round(record["mean_reward"] - records[0]["mean_reward"], 2)
         record["delta_sr_pp"] = 10 * (record["SR_of_10"] - records[0]["SR_of_10"])
         print(record, flush=True)
-        axis.plot(list(curve), list(curve.values()), color="#205c87")
-        axis.set(title=name, xlabel="Итерация", ylabel="Средняя награда")
+        if comparison:
+            axis.plot(list(baseline_curve), list(baseline_curve.values()), color="#c16625",
+                      label=f"seed {args.seed}")
+        axis.plot(list(curve), list(curve.values()), color="#205c87", label=f"seed {seed}")
+        if comparison:
+            axis.legend(loc="lower right")
+        axis.set(title="Сравнение baseline" if comparison else name,
+                 xlabel="Итерация", ylabel="Средняя награда")
         axis.grid(alpha=0.25)
-    axes.flat[-1].set_axis_off()
+    if args.comparison_seed is None:
+        axes.flat[-1].set_axis_off()
     fig.savefig(OUT / "curves.png", dpi=150)
     with (OUT / "experiments.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=records[0].keys())
