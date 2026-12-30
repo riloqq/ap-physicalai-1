@@ -1,0 +1,6 @@
+experiment,command,mean_reward,SR_of_10,reached_of_10,grasped_of_10,mean_final_distance_m,train_seconds,delta_reward,delta_sr_pp
+baseline,python3 train.py --exp_name baseline --seed 17 --max_iters 1001 --num_envs 4096,673.18,0,10,0,0.368,3217,0.0,0
+scale_half,python3 train.py --exp_name scale_half --seed 17 --max_iters 1001 --num_envs 2048,693.19,0,10,0,0.3679,2082,20.01,0
+box_target_strong,python3 train.py --exp_name box_target_strong --seed 17 --max_iters 1001 --num_envs 4096 --reward-scale box_target 40,4714.94,10,10,10,0.0055,3223,4041.76,100
+qpos_strong,python3 train.py --exp_name qpos_strong --seed 17 --max_iters 1001 --num_envs 4096 --reward-scale robot_target_qpos 30,4534.61,0,0,0,0.368,2745,3861.43,0
+gripper_box_strong,python3 train.py --exp_name gripper_box_strong --seed 17 --max_iters 1001 --num_envs 4096 --reward-scale gripper_box 16,2303.92,0,10,0,0.3679,3236,1630.74,0

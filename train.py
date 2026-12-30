@@ -46,7 +46,19 @@ def parse_args() -> argparse.Namespace:
                         help="Интервал сохранения чекпоинтов (default: 50)")
     parser.add_argument("--seed", type=int, default=1,
                         help="Random seed (default: 1)")
-    return parser.parse_args()
+    tuning = parser.add_mutually_exclusive_group()
+    tuning.add_argument("--learning-rate", type=float,
+                        help="Изменить начальную скорость обучения PPO")
+    tuning.add_argument("--reward-scale", nargs=2, metavar=("NAME", "VALUE"),
+                        help="Изменить вес одной компоненты награды")
+    args = parser.parse_args()
+    if args.reward_scale is not None:
+        name, value = args.reward_scale
+        try:
+            args.reward_scale = (name, float(value))
+        except ValueError:
+            parser.error("--reward-scale VALUE должен быть числом")
+    return args
 
 
 def resolve_log_dir(args) -> str:
@@ -65,8 +77,29 @@ def resolve_log_dir(args) -> str:
     return log_dir
 
 
+def reset_episode_flags(step):
+    """Сбрасывает допуск к награде за перенос одновременно с автосбросом физики."""
+    def step_and_reset(state, action):
+        state = step(state, action)
+        reached = state.info["reached_box"]
+        state.info["reached_box"] = jax.numpy.where(state.done, 0.0, reached)
+        # При расходимости физики MuJoCo завершает эпизод и уже сбрасывает
+        # наблюдение. Не передаём нечисловую награду такого перехода в PPO.
+        invalid = (state.done > 0) & ~jax.numpy.isfinite(state.reward)
+        jax.lax.cond(
+            invalid.any(),
+            lambda: jax.debug.print("Invalid terminal rewards: {}", invalid.sum()),
+            lambda: None,
+        )
+        reward = jax.numpy.where(invalid, 0.0, state.reward)
+        return state.replace(reward=reward)
+
+    return jax.jit(step_and_reset)
+
+
 def main():
     args = parse_args()
+    torch.manual_seed(args.seed)
 
     device = default_torch_device(args.device)
     num_envs = default_num_envs(args.num_envs)
@@ -83,6 +116,12 @@ def main():
 
     env_cfg = registry.get_default_config(ENV_NAME)
     apply_mjx_overrides_to_playground_cfg(env_cfg)
+    if args.reward_scale is not None:
+        name, value = args.reward_scale
+        scales = env_cfg.reward_config.scales
+        if name not in scales:
+            raise ValueError(f"Неизвестная компонента награды: {name}")
+        scales[name] = value
     raw_env = registry.load(ENV_NAME, config=env_cfg)
 
     brax_env = wrapper_torch.RSLRLBraxWrapper(
@@ -94,18 +133,23 @@ def main():
         device_rank=device_rank,
     )
     brax_env.device = torch.device(device)
+    brax_env.step_fn = reset_episode_flags(brax_env.env.step)
     # RSL-RL 3.x Logger обращается к env.cfg, которого нет в RSLRLBraxWrapper
     brax_env.cfg = {}
 
-    cfg_dict = build_runner_cfg(raw_env.observation_size)
+    cfg_dict = build_runner_cfg(raw_env.observation_size, checkpoint=args.resume)
     cfg_dict["seed"] = args.seed
     cfg_dict["max_iterations"] = args.max_iters
     cfg_dict["save_interval"] = args.save_interval
+    if args.learning_rate is not None:
+        cfg_dict["algorithm"]["learning_rate"] = args.learning_rate
 
     # Сохраняем конфиг до создания runner'а (construct_algorithm делает pop на actor/critic)
     config_path = os.path.join(log_dir, "config.json")
     with open(config_path, "w") as f:
-        json.dump(cfg_dict, f, indent=2, default=str)
+        json.dump({**cfg_dict, "num_envs": num_envs, "reset_reached_box": True,
+                   "reward_scales": env_cfg.reward_config.scales.to_dict()},
+                  f, indent=2, default=str)
     print(f"Конфиг сохранён: {config_path}")
 
     runner = OnPolicyRunner(brax_env, cfg_dict, log_dir, device=device)
@@ -125,6 +169,8 @@ def main():
         init_at_random_ep_len=False,
     )
     elapsed = time.time() - t_start
+    if runner.logger.writer is not None:
+        runner.logger.writer.flush()
 
     print()
     print("=" * 60)

@@ -1,0 +1,102 @@
+[
+  {
+    "seed": 42,
+    "reward": 834.9243388772011,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.22826174401888763,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 43,
+    "reward": 685.8642131686211,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.3869085427042096,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 44,
+    "reward": 655.4602148532867,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.4247430031904253,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 45,
+    "reward": 696.5779858231544,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.37331723359714775,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 46,
+    "reward": 681.2188621163368,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.39687117726112137,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 47,
+    "reward": 761.7535542845726,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.2982507866015368,
+    "reached_box": true,
+    "max_cube_z_m": 0.030295489355921745,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 48,
+    "reward": 686.7248365879059,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.363255850697515,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 49,
+    "reward": 668.4493017792702,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.43564458912593285,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 50,
+    "reward": 687.2365162968636,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.38867218845831686,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  },
+  {
+    "seed": 51,
+    "reward": 688.1560025811195,
+    "grasp": false,
+    "success": false,
+    "final_distance_m": 0.3835562993328942,
+    "reached_box": true,
+    "max_cube_z_m": 0.029999999329447746,
+    "min_gripper_ctrl": 0.03999999910593033
+  }
+]
